@@ -23,6 +23,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.time.temporal.TemporalUnit;
 import java.util.Date;
@@ -38,7 +39,7 @@ public class JwtHelperAcceptanceTest {
 
   JWTVerifier hs256JwtVerifier;
   JWTVerifier rs256JwtVerifier;
-  PemEncodedKeyPair rsa256KeyPair = PemEncodedKeyPair.generate();
+  PemEncodedKeyPair rsa256KeyPair = PemEncodedKeyPair.generateRSA();
   String publicKeyId = RandomStringUtils.randomAlphanumeric(30);
 
   String url = "/jwt";
@@ -64,7 +65,7 @@ public class JwtHelperAcceptanceTest {
     Algorithm hs256 = Algorithm.HMAC256(this.secret);
     hs256JwtVerifier = JWT.require(hs256).build();
 
-    Algorithm rs256 = Algorithm.RSA256(rsa256KeyPair.publicKey, null);
+    Algorithm rs256 = Algorithm.RSA256((RSAPublicKey) rsa256KeyPair.publicKey, null);
     rs256JwtVerifier = JWT.require(rs256).build();
 
     client = HttpClient.newBuilder().build();

@@ -74,6 +74,9 @@ public class JwtHandlebarsHelper extends HandlebarsHelper<Object> {
         if (alg.equals("RS256")) {
             tokenBuilder.withKeyId(jwtSigningKeySettings.getRs256PublicKeyId());
             return tokenBuilder.sign(jwtSigningKeySettings.getRs256Algorithm());
+        } else  if (alg.equals("ES256")) {
+            tokenBuilder.withKeyId(jwtSigningKeySettings.getEs256PublicKeyId());
+            return tokenBuilder.sign(jwtSigningKeySettings.getEs256Algorithm());
         }
 
         return tokenBuilder.sign(jwtSigningKeySettings.getHs256Algorithm());

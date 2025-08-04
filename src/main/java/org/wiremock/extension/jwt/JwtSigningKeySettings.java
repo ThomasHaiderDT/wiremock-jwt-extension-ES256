@@ -9,19 +9,30 @@ import com.github.tomakehurst.wiremock.global.GlobalSettings;
 import com.google.common.collect.ImmutableMap;
 import org.apache.commons.lang3.RandomStringUtils;
 
+import java.security.interfaces.ECPrivateKey;
+import java.security.interfaces.ECPublicKey;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
+
 public class JwtSigningKeySettings implements GlobalSettingsListener {
 
     public static final String HS_256_SECRET = "hs256Secret";
     public static final String RS_256_PUBLIC_KEY_ID = "rs256PublicKeyId";
     public static final String RS_256_PUBLIC_KEY = "rs256PublicKey";
     public static final String RS_256_PRIVATE_KEY = "rs256PrivateKey";
+    public static final String ES_256_PUBLIC_KEY_ID = "es256PublicKeyId";
+    public static final String ES_256_PUBLIC_KEY = "es256PublicKey";
+    public static final String ES_256_PRIVATE_KEY = "es256PrivateKey";
 
     private final Admin wireMockAdmin;
 
-    private PemEncodedKeyPair keyPair;
+    private PemEncodedKeyPair rs256KeyPair;
+    private PemEncodedKeyPair es256KeyPair;
     private Algorithm hs256Algorithm;
     private Algorithm rs256Algorithm;
+    private Algorithm es256Algorithm;
     private String rs256PublicKeyId;
+    private String es256PublicKeyId;
 
     public JwtSigningKeySettings(Admin wireMockAdmin) {
         this.wireMockAdmin = wireMockAdmin;
@@ -37,9 +48,16 @@ public class JwtSigningKeySettings implements GlobalSettingsListener {
 
             String rs256PublicKey = jwtSettings.getString(RS_256_PUBLIC_KEY);
             String rs256PrivateKey = jwtSettings.getString(RS_256_PRIVATE_KEY);
-            keyPair = PemEncodedKeyPair.parse(rs256PublicKey, rs256PrivateKey);
+            rs256KeyPair = PemEncodedKeyPair.parse(rs256PublicKey, rs256PrivateKey);
             rs256PublicKeyId = jwtSettings.getString(RS_256_PUBLIC_KEY_ID);
-            rs256Algorithm = Algorithm.RSA256(keyPair.publicKey, keyPair.privateKey);
+
+            String es256PublicKey = jwtSettings.getString(ES_256_PUBLIC_KEY);
+            String es256PrivateKey = jwtSettings.getString(ES_256_PRIVATE_KEY);
+            es256KeyPair = PemEncodedKeyPair.parse(es256PublicKey, es256PrivateKey);
+            es256PublicKeyId = jwtSettings.getString(ES_256_PUBLIC_KEY_ID);
+
+            rs256Algorithm = Algorithm.RSA256((RSAPublicKey) rs256KeyPair.publicKey, (RSAPrivateKey) rs256KeyPair.privateKey);
+            es256Algorithm = Algorithm.ECDSA256((ECPublicKey) es256KeyPair.publicKey, (ECPrivateKey) es256KeyPair.privateKey);
             hs256Algorithm = Algorithm.HMAC256(hs256Secret.value());
         }
     }
@@ -50,14 +68,18 @@ public class JwtSigningKeySettings implements GlobalSettingsListener {
 
         if (extendedSettings == null || !extendedSettings.containsKey("jwt")) {
             String publicKeyId = RandomStringUtils.randomAlphanumeric(30);
-            PemEncodedKeyPair keyPair = PemEncodedKeyPair.generate();
+            PemEncodedKeyPair keyPair = PemEncodedKeyPair.generateRSA();
             String hs256Secret = RandomStringUtils.randomAlphanumeric(36);
+            PemEncodedKeyPair es256KeyPar = PemEncodedKeyPair.generateEC();
 
             Parameters jwt = Parameters.from(ImmutableMap.of(
                     HS_256_SECRET, hs256Secret,
                     RS_256_PUBLIC_KEY_ID, publicKeyId,
                     RS_256_PUBLIC_KEY, keyPair.publicKeyPem(),
-                    RS_256_PRIVATE_KEY, keyPair.privateKeyPem()
+                    RS_256_PRIVATE_KEY, keyPair.privateKeyPem(),
+                    ES_256_PUBLIC_KEY_ID, publicKeyId,
+                    ES_256_PUBLIC_KEY, es256KeyPar.publicKeyPem(),
+                    ES_256_PRIVATE_KEY, es256KeyPar.privateKeyPem()
             ));
 
             GlobalSettings newSettings = GlobalSettings.builder()
@@ -75,8 +97,8 @@ public class JwtSigningKeySettings implements GlobalSettingsListener {
         }
     }
 
-    public PemEncodedKeyPair getKeyPair() {
-        return keyPair;
+    public PemEncodedKeyPair getRs256KeyPair() {
+        return rs256KeyPair;
     }
 
     public Algorithm getHs256Algorithm() {
@@ -87,8 +109,16 @@ public class JwtSigningKeySettings implements GlobalSettingsListener {
         return rs256Algorithm;
     }
 
+    public Algorithm getEs256Algorithm() {
+        return es256Algorithm;
+    }
+
     public String getRs256PublicKeyId() {
         return rs256PublicKeyId;
+    }
+
+    public String getEs256PublicKeyId() {
+        return es256PublicKeyId;
     }
 
     @Override

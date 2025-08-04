@@ -18,7 +18,7 @@ public class JwksHandlebarsHelper extends HandlebarsHelper<Object> {
     @Override
     public Object apply(Object context, Options options) throws IOException {
         try {
-            JsonWebKey jsonWebKey = JsonWebKey.Factory.newJwk(jwtSigningKeySettings.getKeyPair().publicKey);
+            JsonWebKey jsonWebKey = JsonWebKey.Factory.newJwk(jwtSigningKeySettings.getRs256KeyPair().publicKey);
             jsonWebKey.setAlgorithm("RS256");
             jsonWebKey.setUse("sig");
             jsonWebKey.setKeyId(jwtSigningKeySettings.getRs256PublicKeyId());

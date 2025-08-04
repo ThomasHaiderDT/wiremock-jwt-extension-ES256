@@ -13,6 +13,7 @@ import com.auth0.jwt.interfaces.DecodedJWT;
 import com.auth0.jwt.interfaces.JWTVerifier;
 import com.github.tomakehurst.wiremock.common.Dates;
 import com.github.tomakehurst.wiremock.common.Json;
+import com.github.tomakehurst.wiremock.common.Metadata;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.github.tomakehurst.wiremock.extension.Parameters;
 import com.github.tomakehurst.wiremock.global.GlobalSettings;
@@ -23,6 +24,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.time.temporal.TemporalUnit;
 import java.util.Date;
@@ -34,16 +36,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-public class JwtHelperAcceptanceTest {
+public class JwtHelperAcceptanceTestRS256 {
 
   JWTVerifier hs256JwtVerifier;
   JWTVerifier rs256JwtVerifier;
-  PemEncodedKeyPair rsa256KeyPair = PemEncodedKeyPair.generate();
+  PemEncodedKeyPair rsa256KeyPair = PemEncodedKeyPair.generateRSA();
   String publicKeyId = RandomStringUtils.randomAlphanumeric(30);
 
   String url = "/jwt";
 
-  String secret;
+  String hs256Secret;
+  String es256PrivateKey;
+  String es256PublicKey;
 
   HttpClient client;
 
@@ -55,16 +59,18 @@ public class JwtHelperAcceptanceTest {
 
   @BeforeEach
   void init() {
-    secret =
-        wm.getGlobalSettings()
-            .getSettings()
-            .getExtended()
-            .getMetadata("jwt")
-            .getString("hs256Secret");
-    Algorithm hs256 = Algorithm.HMAC256(this.secret);
+    Metadata jwtMetadata =
+            wm.getGlobalSettings()
+                    .getSettings()
+                    .getExtended()
+                    .getMetadata("jwt");
+    hs256Secret = jwtMetadata.getString("hs256Secret");
+    es256PrivateKey =  jwtMetadata.getString("es256PrivateKey");
+    es256PublicKey =  jwtMetadata.getString("es256PublicKey");
+    Algorithm hs256 = Algorithm.HMAC256(this.hs256Secret);
     hs256JwtVerifier = JWT.require(hs256).build();
 
-    Algorithm rs256 = Algorithm.RSA256(rsa256KeyPair.publicKey, null);
+    Algorithm rs256 = Algorithm.RSA256((RSAPublicKey) rsa256KeyPair.publicKey, null);
     rs256JwtVerifier = JWT.require(rs256).build();
 
     client = HttpClient.newBuilder().build();
@@ -198,14 +204,20 @@ public class JwtHelperAcceptanceTest {
                     Map.of(
                         "jwt",
                         Map.of(
-                            "rs256PrivateKey",
-                            rsa256KeyPair.privateKeyPem(),
-                            "rs256PublicKey",
-                            rsa256KeyPair.publicKeyPem(),
-                            "rs256PublicKeyId",
-                            publicKeyId,
-                            "hs256Secret",
-                            secret))))
+                                "es256PrivateKey",
+                                es256PrivateKey,
+                                "es256PublicKey",
+                                es256PublicKey,
+                                "es256PublicKeyId",
+                                publicKeyId,
+                                "rs256PrivateKey",
+                                rsa256KeyPair.privateKeyPem(),
+                                "rs256PublicKey",
+                                rsa256KeyPair.publicKeyPem(),
+                                "rs256PublicKeyId",
+                                publicKeyId,
+                                "hs256Secret",
+                                hs256Secret))))
             .build());
 
     DecodedJWT decodedJwt =
